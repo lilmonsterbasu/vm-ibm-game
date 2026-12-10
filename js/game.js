@@ -15,14 +15,14 @@ G.tone = G.noise = G.hum = function () { };
 if (Q.has('sim')) {
   const n = +Q.get('sim') || 30, li = (+Q.get('level') || 1) - 1, L = LEVELS[li].create(G), out = { level: li + 1, rounds: n, bots: {} };
   for (const kind of (Q.get('bot') ? [Q.get('bot')] : ['good', 'none', 'hold', 'naive'])) {
-    let wins = 0, prog = 0, tt = 0; const deaths = {};
+    let wins = 0, prog = 0, tt = 0; const deaths = {}, info = [];
     for (let r = 0; r < n; r++) {
       L.reset(); const bot = L.makeBot(kind, r, Q); let f = 0;
       while (!L.S.dead && !L.S.won && f < 60 * 400) { L.step(bot()); f++; }
       if (L.S.won) { wins++; tt += f / 60; } else { const c = L.S.cause || 'timeout'; deaths[c] = (deaths[c] || 0) + 1; }
-      prog += L.progress();
+      prog += L.progress(); if (L.simInfo) info.push(L.simInfo());
     }
-    out.bots[kind] = { wins: wins, winPct: Math.round(100 * wins / n), avgProgressPct: Math.round(100 * prog / n), avgWinSeconds: wins ? Math.round(tt / wins) : null, deaths: deaths };
+    out.bots[kind] = { wins: wins, winPct: Math.round(100 * wins / n), avgProgressPct: Math.round(100 * prog / n), avgWinSeconds: wins ? Math.round(tt / wins) : null, deaths: deaths, info: info.length ? info.join(' ') : undefined };
   }
   const pre = document.createElement('pre'); pre.id = 'simout'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
   return;

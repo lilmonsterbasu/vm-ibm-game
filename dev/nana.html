@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body style="margin:0;background:#cfe3f5">
+<script src="../lib/three.min.js"></script><script src="../js/kit.js"></script><script src="../js/dw/kit.js"></script><script src="../js/dw/sub.js"></script><script src="../js/dw/reef.js"></script><script src="../js/dw/temple.js"></script><script src="../js/art.js"></script><script src="../js/level1.js"></script>
+<script>
+/* close-up check of the shared Nana: standing, and in the trolley */
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1280, 720); r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0xcfe3f5); s.environment = DW.K.env();
+s.add(new THREE.HemisphereLight(0xffffff, 0xd9cbb8, 1.3)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(3, 6, 5); s.add(d);
+const cam = new THREE.PerspectiveCamera(30, 16 / 9, .1, 100); cam.position.set(0, 1.2, 5.2); cam.lookAt(0, .9, 0);
+const a = K.granny(); a.position.set(-1.3, 0, 0); a.rotation.y = -.7; s.add(a);
+const h = K.granny(); h.scale.setScalar(2.2); h.position.set(-.1, -2.35, 0); h.rotation.y = -.9; s.add(h);
+const t = LEVELS[0].hero(); t.position.set(1.5, .8, 0); t.rotation.y = -.4; t.userData.loot.forEach(function (b, i) { b.visible = i < 5; }); s.add(t);
+r.render(s, cam);
+</script></body></html>

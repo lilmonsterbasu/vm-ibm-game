@@ -85,15 +85,27 @@ A.light = function (scene, span, dir, opt) {
 };
 /* a fast batch: stamp painted template geometries (non-indexed, with colours) at many places, then make one mesh */
 A.batch = function () {
-  const P = [], Cc = [], m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  let P = new Float32Array(1 << 15), Nn = new Float32Array(1 << 15), Cc = new Float32Array(1 << 15), n = 0;
+  function grow(k) { if (n + k <= P.length) return; let L = P.length; while (L < n + k) L *= 2; const p = new Float32Array(L), q = new Float32Array(L), c = new Float32Array(L); p.set(P.subarray(0, n)); q.set(Nn.subarray(0, n)); c.set(Cc.subarray(0, n)); P = p; Nn = q; Cc = c; }
   return {
+    /* stamp a painted template at (x, y, z), turned ry about y, scaled s */
     add: function (geo, x, y, z, ry, s) {
-      const p = geo.attributes.position, c = geo.attributes.color; e.set(0, ry || 0, 0); q.setFromEuler(e); sc.set(s || 1, s || 1, s || 1); m.compose(v.set(x, y, z), q, sc);
-      const pa = p.array, ca = c.array, me = m.elements;
-      for (let i = 0; i < pa.length; i += 3) { const X = pa[i], Y = pa[i + 1], Z = pa[i + 2]; P.push(me[0] * X + me[4] * Y + me[8] * Z + me[12], me[1] * X + me[5] * Y + me[9] * Z + me[13], me[2] * X + me[6] * Y + me[10] * Z + me[14]); Cc.push(ca[i], ca[i + 1], ca[i + 2]); }
+      const pa = geo.attributes.position.array, ca = geo.attributes.color.array, na = geo.attributes.normal ? geo.attributes.normal.array : null, len = pa.length;
+      grow(len); const c = Math.cos(ry || 0), sn = Math.sin(ry || 0), S = s || 1;
+      for (let i = 0; i < len; i += 3) {
+        const X = pa[i] * S, Y = pa[i + 1] * S, Z = pa[i + 2] * S, j = n + i;
+        P[j] = c * X + sn * Z + x; P[j + 1] = Y + y; P[j + 2] = -sn * X + c * Z + z;
+        Cc[j] = ca[i]; Cc[j + 1] = ca[i + 1]; Cc[j + 2] = ca[i + 2];
+        if (na) { Nn[j] = c * na[i] + sn * na[i + 2]; Nn[j + 1] = na[i + 1]; Nn[j + 2] = -sn * na[i] + c * na[i + 2]; } else Nn[j + 1] = 1;
+      }
+      n += len;
     },
-    mesh: function (mat) { return A.tri(P, Cc, mat); },
-    get n() { return P.length; }
+    mesh: function (mat) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(P.slice(0, n), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Nn.slice(0, n), 3)); geo.setAttribute('color', new THREE.BufferAttribute(Cc.slice(0, n), 3));
+      geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat || A.vmat); m.receiveShadow = true; return m;
+    },
+    get n() { return n; }
   };
 };
 /* a painted template: the geometry moved so its base sits at y = 0 */

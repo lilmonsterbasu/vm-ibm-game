@@ -145,31 +145,70 @@ K.palm = function (r) {
   return g;
 };
 
-/* ---------- Nana Doris: one low-poly granny shared by every level. Feet at y = 0, facing +X, about 1.75 tall ---------- */
-K.granny = function () {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const dress = K.mat(0x8f63d9), card = K.mat(0xff7aa2), skin = K.mat(0xf6cda3), hair = K.mat(0xf4f4f8), dark = K.mat(0x2a2333), shoe = K.mat(0x7a3b2a), tights = K.mat(0x6a5a7a), bag = K.mat(0xe8434f), cheek = K.mat(0xff9aa8);
-  const legs = [];
-  for (const z of [-.11, .11]) { const h = new THREE.Group(); h.position.set(0, .62, z); body.add(h); K.box(.13, .56, .13, tights, 0, -.28, 0, h); K.box(.26, .1, .15, shoe, .05, -.57, 0, h); legs.push(h); }
-  const lp = function (a) { return a.map(function (p) { return new THREE.Vector2(p[0], p[1]); }); };
-  K.mesh(new THREE.LatheGeometry(lp([[0, .5], [.37, .5], [.31, .78], [.25, 1.0], [0, 1.0]]), 10), dress, 0, 0, 0, body);
-  K.mesh(new THREE.LatheGeometry(lp([[0, .96], [.29, .96], [.31, 1.16], [.22, 1.31], [0, 1.33]]), 10), card, 0, 0, 0, body);
-  for (let i = 0; i < 3; i++) K.sph(.03, K.mat(0xffffff), .28 - i * .012, 1.18 - i * .07, 0, body);
-  const head = new THREE.Group(); head.position.set(.02, 1.52, 0); body.add(head);
-  K.sph(.25, skin, 0, 0, 0, head); const hr = K.sph(.265, hair, -.06, .07, 0, head); hr.scale.set(.95, .95, 1.04); K.sph(.13, hair, -.14, .3, 0, head);
-  for (const z of [-.09, .09]) {
-    const gl = K.mesh(new THREE.TorusGeometry(.075, .018, 5, 10), dark, .235, .02, z, head); gl.rotation.y = Math.PI / 2;
-    K.sph(.03, dark, .23, .02, z, head);
-    const br = K.box(.03, .025, .11, dark, .235, .13, z, head); br.rotation.x = z > 0 ? -.4 : .4;
-    K.sph(.04, cheek, .2, -.07, z * 1.65, head);
+/* ---------- Nana Doris: ONE model shared by every level (trolley, car, sub, title).
+   Faceted Dead Weight style. Feet at y = 0, facing +X, about 1.75 tall. ---------- */
+K.NANA = { skin: 0xf6cda3, hair: 0xf7f5fb, hairShade: 0xd9d4e6, dress: 0x8f63d9, dressHem: 0x5f3fb0, card: 0xff7aa2, cardDark: 0xe0517f,
+  tights: 0x6a5a7a, shoe: 0x8a3b2a, bag: 0xe8434f, gold: 0xffc62e, dark: 0x2a2333, cheek: 0xff8fa3, lip: 0xc94f6a, pearl: 0xfff6ea };
+const ico = function (r, d) { return new THREE.IcosahedronGeometry(r, d == null ? 1 : d); };
+/* the head on its own, radius .25, facing +X: also used by the sub cockpit */
+K.grannyHead = function () {
+  const N = K.NANA, h = new THREE.Group();
+  const skin = K.mat(N.skin, { roughness: .6 }), hair = K.mat(N.hair, { roughness: .9 }), hairS = K.mat(N.hairShade, { roughness: .9 }), dark = K.mat(N.dark, { roughness: .35, metalness: .4 });
+  K.mesh(ico(.25, 1), skin, 0, 0, 0, h);
+  const cap = K.mesh(ico(.268, 1), hair, -.065, .075, 0, h); cap.scale.set(.93, .92, 1.05);
+  /* curls round the hairline and a big bun with a pin */
+  for (let i = 0; i < 9; i++) { const a = -1.3 + i * .32, c = K.mesh(ico(.07, 0), i % 2 ? hair : hairS, -.04 + Math.cos(a) * .06, .17 + Math.sin(i) * .02, Math.sin(a) * .23, h); c.rotation.set(i, i * 2, 0); }
+  for (const z of [-1, 1]) K.mesh(ico(.085, 0), hair, -.08, -.04, z * .22, h);
+  const bun = K.mesh(ico(.135, 1), hair, -.16, .31, 0, h); bun.scale.set(1, .9, 1);
+  K.mesh(ico(.07, 0), hairS, -.19, .4, .04, h);
+  const pin = K.cyl(.012, .012, .34, 4, K.mat(N.gold, { metalness: .7, roughness: .3 }), -.16, .32, 0, h); pin.rotation.set(Math.PI / 2, 0, .5);
+  /* ears with pearl earrings */
+  for (const z of [-1, 1]) { K.mesh(ico(.05, 0), skin, -.01, -.01, z * .245, h); K.mesh(ico(.028, 0), K.mat(N.pearl, { roughness: .2, metalness: .3 }), -.01, -.075, z * .255, h); }
+  /* eyes behind round glasses */
+  const lens = new THREE.MeshStandardMaterial({ color: 0xdff6ff, transparent: true, opacity: .28, roughness: .05, metalness: .2, depthWrite: false });
+  for (const z of [-1, 1]) {
+    const e = K.cyl(.058, .058, .02, 8, K.mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: .35 }), .228, .03, z * .09, h); e.rotation.z = Math.PI / 2; e.rotation.x = -z * .35;
+    K.box(.02, .05, .035, K.mat(0x1a1420), .243, .03, z * .085, h);
+    const gl = K.mesh(new THREE.TorusGeometry(.078, .017, 5, 12), dark, .25, .03, z * .092, h); gl.rotation.y = Math.PI / 2 - z * .32;
+    const ln = K.mesh(new THREE.CircleGeometry(.072, 12), lens, .252, .03, z * .092, h); ln.rotation.y = Math.PI / 2 - z * .32; ln.castShadow = false;
+    const arm = K.box(.2, .014, .014, dark, .14, .05, z * .2, h); arm.rotation.y = z * .25;
+    const br = K.box(.035, .028, .12, K.mat(N.hairShade), .24, .135, z * .09, h); br.rotation.x = z * .35;
+    K.mesh(ico(.045, 0), K.mat(N.cheek, { roughness: .8 }), .2, -.075, z * .155, h);
   }
-  K.sph(.045, K.mat(0xf0b090), .26, -.04, 0, head); K.box(.02, .02, .09, dark, .235, -.12, 0, head);
+  K.box(.022, .02, .05, dark, .255, .03, 0, h);
+  const nose = K.mesh(new THREE.ConeGeometry(.04, .1, 5), K.mat(0xeab08c), .27, -.02, 0, h); nose.rotation.z = -Math.PI / 2;
+  const smile = K.mesh(new THREE.TorusGeometry(.05, .012, 4, 8, Math.PI), K.mat(N.lip), .226, -.085, 0, h); smile.rotation.set(0, Math.PI / 2, Math.PI); smile.rotation.order = 'XYZ';
+  return h;
+};
+K.granny = function () {
+  const N = K.NANA, g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const dress = K.mat(N.dress), hem = K.mat(N.dressHem), card = K.mat(N.card, { roughness: .85 }), cardD = K.mat(N.cardDark, { roughness: .85 }), skin = K.mat(N.skin, { roughness: .6 }),
+    tights = K.mat(N.tights), shoe = K.mat(N.shoe, { roughness: .4 }), gold = K.mat(N.gold, { metalness: .7, roughness: .3 }), bag = K.mat(N.bag, { roughness: .35 }), dark = K.mat(N.dark), pearl = K.mat(N.pearl, { roughness: .2, metalness: .3 });
+  const lp = function (a) { return a.map(function (p) { return new THREE.Vector2(p[0], p[1]); }); };
+  const legs = [];
+  for (const z of [-.11, .11]) { const h = new THREE.Group(); h.position.set(0, .62, z); body.add(h);
+    K.cyl(.065, .055, .56, 6, tights, 0, -.28, 0, h);
+    const sh = K.mesh(A_shoe(), shoe, .05, -.56, 0, h); K.box(.05, .03, .1, gold, .12, -.52, 0, h); legs.push(h); }
+  K.mesh(new THREE.LatheGeometry(lp([[0, .5], [.39, .5], [.36, .62], [.31, .8], [.25, 1.0], [0, 1.0]]), 12), dress, 0, 0, 0, body);
+  K.mesh(new THREE.LatheGeometry(lp([[.395, .49], [.4, .56], [.37, .58]]), 12), hem, 0, 0, 0, body);
+  /* cardigan with a collar, pockets, buttons and a pearl necklace */
+  K.mesh(new THREE.LatheGeometry(lp([[0, .9], [.3, .9], [.33, 1.0], [.32, 1.16], [.23, 1.31], [0, 1.34]]), 12), card, 0, 0, 0, body);
+  const col = K.mesh(new THREE.TorusGeometry(.17, .045, 5, 12), cardD, 0, 1.3, 0, body); col.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 4; i++) K.mesh(ico(.026, 0), gold, .31 - i * .006, 1.2 - i * .075, 0, body);
+  for (const z of [-1, 1]) K.box(.04, .1, .13, cardD, .3, .98, z * .14, body);
+  for (let i = 0; i < 11; i++) { const a = (i / 10 - .5) * 2.4; K.mesh(ico(.022, 0), pearl, Math.cos(a) * .17 + .02, 1.29 - Math.cos(a) * .035, Math.sin(a) * .17, body); }
+  K.cyl(.09, .1, .08, 8, skin, 0, 1.36, 0, body);
+  const head = new THREE.Group(); head.position.set(.02, 1.55, 0); body.add(head); head.add(K.grannyHead());
   const arms = [];
-  for (const z of [-.3, .3]) { const a = new THREE.Group(); a.position.set(.02, 1.25, z); body.add(a); K.box(.12, .46, .12, card, 0, -.22, 0, a); K.sph(.07, skin, 0, -.48, 0, a); arms.push(a); }
-  const hb = new THREE.Group(); hb.position.set(.03, -.62, .05); arms[1].add(hb); K.box(.28, .22, .12, bag, 0, 0, 0, hb); K.mesh(new THREE.TorusGeometry(.09, .015, 4, 8, Math.PI), dark, 0, .11, 0, hb);
+  for (const z of [-.31, .31]) { const a = new THREE.Group(); a.position.set(.02, 1.25, z); body.add(a);
+    K.cyl(.07, .062, .42, 6, card, 0, -.2, 0, a); K.cyl(.068, .068, .06, 6, cardD, 0, -.4, 0, a); K.mesh(ico(.065, 0), skin, 0, -.48, 0, a); arms.push(a); }
+  const hb = new THREE.Group(); hb.position.set(.03, -.62, .06); arms[1].add(hb);
+  K.mesh(new THREE.CylinderGeometry(.11, .15, .22, 6, 1).scale(1.3, 1, .6), bag, 0, 0, 0, hb);
+  K.box(.08, .05, .02, gold, .0, .06, .095, hb); const hd = K.mesh(new THREE.TorusGeometry(.1, .016, 4, 10, Math.PI), dark, 0, .11, 0, hb);
   g.userData = { body: body, legs: legs, arms: arms, head: head, bag: hb };
   return g;
 };
+function A_shoe() { const s = new THREE.CapsuleGeometry(.07, .14, 2, 6); s.rotateZ(Math.PI / 2); s.scale(1, .75, 1.05); return s; }
 /* poses: run (ph = stride phase), jump, duck, sit, fly */
 K.pose = function (g, mode, ph) {
   const u = g.userData, s = Math.sin(ph || 0);

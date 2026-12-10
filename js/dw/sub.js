@@ -180,20 +180,10 @@ DW.models.sub = function () {
   shine.position.y = 27; shine.scale.y = 1.2; shine.renderOrder = 3; cock.add(shine);
 
   const head = new THREE.Group(); head.position.set(21.5, 37, 0); head.scale.setScalar(1.22); g.add(head);
-  head.add(K.mesh(new THREE.IcosahedronGeometry(7.4, 1), P.skin));
-  /* Nana Doris at the controls: white hair with a bun, round glasses, pink cheeks */
-  const hairM = K.mat(0xf4f4f8), rimM = K.mat(0x2a2333);
-  const hairBall = K.mesh(new THREE.IcosahedronGeometry(7.85, 1), hairM, -1.9, 2.1, 0); hairBall.scale.set(.95, .95, 1.04); head.add(hairBall);
-  head.add(K.mesh(new THREE.IcosahedronGeometry(3.9, 1), hairM, -4.3, 8.9, 0));
-  for (let s = -1; s <= 1; s += 2) { const gl = K.mesh(new THREE.TorusGeometry(2.3, .55, 5, 10), rimM, 7.2, 1.6, s * 3); gl.rotation.y = PI / 2 - s * .38; head.add(gl);
-    head.add(K.mesh(new THREE.IcosahedronGeometry(1.2, 0), 0xff9aa8, 6.1, -2, s * 4.9)); }
-  for (let s = -1; s <= 1; s += 2) {
-    const eye = K.mesh(new THREE.CylinderGeometry(1.9, 1.9, 1, 6).rotateZ(PI / 2), K.mat(W, { emissive: 0xffffff, emissiveIntensity: .55 }), 7.05, 1.7, s * 3); eye.rotation.y = -s * .38; head.add(eye);
-    const pu = K.mesh(new THREE.BoxGeometry(.6, 1.5, 1.3), Bk, 7.5, 1.6, s * 2.75); pu.rotation.y = -s * .38; head.add(pu);
-  }
-  head.add(K.mesh(new THREE.ConeGeometry(1.3, 2.6, 5).rotateZ(-PI / 2), 0xeab98c, 7.9, -1.6, 0));           // nose
+  /* Nana Doris at the controls: the same head every level uses */
+  const nh = window.K.grannyHead(); nh.scale.setScalar(29.6); head.add(nh);
   const neck = new THREE.Group();
-  neck.add(K.mesh(new THREE.CylinderGeometry(6.2, 7.2, 2.6, 10, 1, true), 0xff7aa2, 0, -7.6, 0)); neck.add(K.mesh(new THREE.CylinderGeometry(7.2, 8, 2.6, 10, 1, true), 0x8f63d9, 0, -10.2, 0));
+  neck.add(K.mesh(new THREE.CylinderGeometry(6.2, 7.2, 2.6, 10, 1, true), window.K.NANA.card, 0, -7.6, 0)); neck.add(K.mesh(new THREE.CylinderGeometry(7.2, 8, 2.6, 10, 1, true), window.K.NANA.dress, 0, -10.2, 0));
   head.add(neck);
 
   /* ballast tanks: one material of their own, so their colour can show how much air they hold */
